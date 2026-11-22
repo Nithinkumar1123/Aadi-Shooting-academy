@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useNavigate, Link, Navigate } from 'react-router-dom';
-import { Activity, Bell, CalendarDays, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldCheck, Target, UserCheck, Users, Wallet, ArrowRight, CheckCircle2, MapPin, Phone, Clock3, Trophy, Crosshair, House, BookOpen, MapPinned, Medal, TrendingUp, X, Star, Mail, ChevronDown, ArrowUp, UserPlus, ClipboardCheck, Eye, EyeOff, Lock, ArrowLeft, Database } from 'lucide-react';
+import { Activity, Bell, CalendarDays, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldCheck, Target, UserCheck, Users, Wallet, ArrowRight, CheckCircle2, MapPin, Phone, Clock3, Trophy, Crosshair, House, BookOpen, MapPinned, Medal, TrendingUp, X, Star, Mail, ChevronDown, ArrowUp, UserPlus, ClipboardCheck, Eye, EyeOff, Lock, ArrowLeft, Database, Images } from 'lucide-react';
 import { supabase, supabaseConfigured, setActiveMember } from './lib/supabase';
 import { clearChosenMember } from './lib/family';
 import AlertsToggle from './components/AlertsToggle';
@@ -16,21 +16,25 @@ import Matches from './pages/Matches';
 import Payments from './pages/Payments';
 import Notifications from './pages/Notifications';
 import Backup from './pages/Backup';
+import Gallery from './pages/Gallery';
+import PublicGallery from './components/PublicGallery';
+import { fetchPublicGallery } from './lib/gallery';
 
 const ACADEMY = 'AADI RIFLE SHOOTING ACADEMY';
 const ADMIN_ROLES = ['super_admin', 'admin', 'reception'];
 
 function Brand({ light=false }) { return <div className={`brand ${light?'brand-light':''}`}><div className="brand-mark"><Target size={21}/></div><div><strong>AADI</strong><span>RIFLE SHOOTING ACADEMY</span></div></div>; }
 
-const NAV_ITEMS = [['home','Home',House],['about','About',Users],['programs','Programs',Trophy],['location','Location',MapPinned]];
+const NAV_ITEMS = [['home','Home',House],['about','About',Users],['programs','Programs',Trophy],['gallery','Gallery',Images],['location','Location',MapPinned]];
 
-function PublicNav() {
+function PublicNav({ hasGallery = true }) {
+  const items = NAV_ITEMS.filter(([id]) => id !== 'gallery' || hasGallery);
   const [active, setActive] = useState('home');
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const ids = NAV_ITEMS.map(([id]) => id);
+    const ids = items.map(([id]) => id);
     function onScroll() {
       setScrolled(window.scrollY > 8);
       const line = window.scrollY + 140;
@@ -47,7 +51,7 @@ function PublicNav() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [hasGallery]);
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
@@ -74,7 +78,7 @@ function PublicNav() {
     <div className="public-nav-inner">
       <a href="#home" onClick={e => go(e, 'home')} className="landing-logo" aria-label="AADI Rifle Shooting Academy home"><img src="/aadi-logo.png" alt="AADI Rifle Shooting Academy" /></a>
       <nav className="public-main-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map(([id, label, Icon]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'page' : undefined}><Icon size={18}/> <span>{label}</span></a>)}
+        {items.map(([id, label, Icon]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'page' : undefined}><Icon size={18}/> <span>{label}</span></a>)}
       </nav>
       <div className="nav-cta">
         <Link className="nav-login" to="/login"><UserCheck size={18}/> <span>Sign in</span></Link>
@@ -84,7 +88,7 @@ function PublicNav() {
     </div>
     <div className={`nav-drawer ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
       <div className="nav-drawer-panel" onClick={e => e.stopPropagation()}>
-        {NAV_ITEMS.map(([id, label, Icon]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} className={active === id ? 'active' : ''}><Icon size={20}/> {label}</a>)}
+        {items.map(([id, label, Icon]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} className={active === id ? 'active' : ''}><Icon size={20}/> {label}</a>)}
         <Link to="/login" className="drawer-login"><UserCheck size={20}/> Sign in</Link>
         <Link to="/signup" className="nav-register drawer-join">Join the academy <ArrowRight size={16}/></Link>
       </div>
@@ -118,9 +122,11 @@ const FAQ = [
 ];
 
 function LandingPage() {
+  const [gallery, setGallery] = useState([]);
+  useEffect(() => { let on = true; fetchPublicGallery().then(g => { if (on) setGallery(g); }); return () => { on = false; }; }, []);
   return <div className="public-site">
     <a href="#home" className="skip-link" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Skip to content</a>
-    <PublicNav />
+    <PublicNav hasGallery={gallery.length > 0} />
 
     <main id="main-content" tabIndex={-1}>
       <section className="public-hero" id="home">
@@ -173,6 +179,8 @@ function LandingPage() {
         </div>
       </section>
 
+      <PublicGallery photos={gallery} />
+
       <section className="steps-section" id="how-to-join">
         <div className="sec-head"><span className="sec-pill">How to join</span><h2>Start in three simple steps</h2><p>From sign-up to your first session, we keep it clear and easy.</p></div>
         <ol className="steps-grid">
@@ -213,7 +221,7 @@ function LandingPage() {
     <footer className="public-footer">
       <div className="pf-grid">
         <div className="pf-brand"><img src="/aadi-logo.png" alt="AADI Rifle Shooting Academy"/><p>Safe, structured rifle and pistol training for every age and skill level in Yelahanka, Bengaluru.</p></div>
-        <div><h4>Explore</h4><a href="#home">Home</a><a href="#programs">Programs</a><a href="#about">About</a><a href="#faq">FAQ</a></div>
+        <div><h4>Explore</h4><a href="#home">Home</a><a href="#programs">Programs</a>{gallery.length > 0 && <a href="#gallery">Gallery</a>}<a href="#about">About</a><a href="#faq">FAQ</a></div>
         <div><h4>Members</h4><Link to="/signup">Join the academy</Link><Link to="/login">Member and staff sign in</Link></div>
         <div><h4>Contact</h4><a href="tel:9591123300"><Phone size={15}/> 95911 23300</a><span><MapPin size={15}/> Avalahalli, Yelahanka, Bengaluru 560064</span></div>
       </div>
@@ -366,8 +374,8 @@ function AdminShell({ session, onLogout }) {
       .subscribe();
     return()=>{ window.removeEventListener('pointerdown', unlock); supabase.removeChannel(channel); };
   },[]);
-  const nav=[['/','Overview',LayoutDashboard],['/approvals','Approvals',UserCheck],['/shooters','Shooters',Users],['/attendance','Check-in / check-out',QrCode],['/scores','Shooting scores',Target],['/matches','Matches',Trophy],['/payments','Fees & payments',Wallet],['/notifications','Notifications',Bell],['/backup','Backup',Database],['/settings','Settings',Settings]];
-  return <div className="app-shell"><div className={`sidebar-backdrop ${mobileOpen?'show':''}`} onClick={()=>setMobileOpen(false)} aria-hidden="true"/><aside id="admin-sidebar" className={`sidebar ${mobileOpen?'open':''}`} aria-label="Main navigation" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}><button type="button" className="sidebar-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={20}/></button><Link to="/" className="side-logo" aria-label="AADI home"><img src="/aadi-logo.png" alt="AADI Rifle Shooting Academy"/></Link><div className="side-label">Academy workspace</div><nav>{nav.map(([path,label,Icon])=><NavLink key={path} to={path} end={path==='/'} onClick={()=>setMobileOpen(false)}><Icon size={18}/>{label}{label==='Approvals'&&pending>0&&<span className="nav-count">{pending}</span>}{label==='Notifications'&&unreadNotifications>0&&<span className="nav-count">{unreadNotifications}</span>}</NavLink>)}</nav><div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Secure academy workspace</span></div><button className="logout" onClick={onLogout}><LogOut size={17}/>Sign out</button></div></aside><main className="main"><header className="topbar"><button type="button" className="icon-btn mobile-menu" aria-label="Open menu" aria-expanded={mobileOpen} aria-controls="admin-sidebar" onClick={()=>setMobileOpen(true)}><Menu/></button><div><p className="eyebrow">AADI Rifle Shooting Academy</p><strong>Academy management</strong></div><div className="top-actions"><AlertsToggle/><span className="status-pill"><i/> Connected</span><div className="avatar" title={session.user.email}>{(session.user.email||'AD').slice(0,2).toUpperCase()}</div></div></header><div className="page-content"><Routes><Route path="/" element={<Dashboard/>}/><Route path="/approvals" element={<Approvals onChanged={loadPending}/>}/><Route path="/shooters" element={<Shooters/>}/><Route path="/attendance" element={<Attendance/>}/><Route path="/scores" element={<Scores/>}/><Route path="/matches" element={<Matches/>}/><Route path="/payments" element={<Payments/>}/><Route path="/notifications" element={<Notifications/>}/><Route path="/backup" element={<Backup/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes></div></main></div>;
+  const nav=[['/','Overview',LayoutDashboard],['/approvals','Approvals',UserCheck],['/shooters','Shooters',Users],['/attendance','Check-in / check-out',QrCode],['/scores','Shooting scores',Target],['/matches','Matches',Trophy],['/gallery','Photo gallery',Images],['/payments','Fees & payments',Wallet],['/notifications','Notifications',Bell],['/backup','Backup',Database],['/settings','Settings',Settings]];
+  return <div className="app-shell"><div className={`sidebar-backdrop ${mobileOpen?'show':''}`} onClick={()=>setMobileOpen(false)} aria-hidden="true"/><aside id="admin-sidebar" className={`sidebar ${mobileOpen?'open':''}`} aria-label="Main navigation" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}><button type="button" className="sidebar-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={20}/></button><Link to="/" className="side-logo" aria-label="AADI home"><img src="/aadi-logo.png" alt="AADI Rifle Shooting Academy"/></Link><div className="side-label">Academy workspace</div><nav>{nav.map(([path,label,Icon])=><NavLink key={path} to={path} end={path==='/'} onClick={()=>setMobileOpen(false)}><Icon size={18}/>{label}{label==='Approvals'&&pending>0&&<span className="nav-count">{pending}</span>}{label==='Notifications'&&unreadNotifications>0&&<span className="nav-count">{unreadNotifications}</span>}</NavLink>)}</nav><div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Secure academy workspace</span></div><button className="logout" onClick={onLogout}><LogOut size={17}/>Sign out</button></div></aside><main className="main"><header className="topbar"><button type="button" className="icon-btn mobile-menu" aria-label="Open menu" aria-expanded={mobileOpen} aria-controls="admin-sidebar" onClick={()=>setMobileOpen(true)}><Menu/></button><div><p className="eyebrow">AADI Rifle Shooting Academy</p><strong>Academy management</strong></div><div className="top-actions"><AlertsToggle/><span className="status-pill"><i/> Connected</span><div className="avatar" title={session.user.email}>{(session.user.email||'AD').slice(0,2).toUpperCase()}</div></div></header><div className="page-content"><Routes><Route path="/" element={<Dashboard/>}/><Route path="/approvals" element={<Approvals onChanged={loadPending}/>}/><Route path="/shooters" element={<Shooters/>}/><Route path="/attendance" element={<Attendance/>}/><Route path="/scores" element={<Scores/>}/><Route path="/matches" element={<Matches/>}/><Route path="/payments" element={<Payments/>}/><Route path="/notifications" element={<Notifications/>}/><Route path="/backup" element={<Backup/>}/><Route path="/gallery" element={<Gallery/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes></div></main></div>;
 }
 
 export default function App() {
