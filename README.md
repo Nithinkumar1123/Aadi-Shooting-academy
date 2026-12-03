@@ -286,3 +286,9 @@ Admins can archive an active approved shooter directly from the Shooters directo
 ### Profile photo RPC signature fix
 
 If photo saving reports `Could not find the function public.update_my_shooter_photo(p_avatar_url, p_shooter_id) in the schema cache`, run `supabase/migrations/026_fix_shooter_photo_rpc_signature.sql` in Supabase SQL Editor. This recreates the RPC with the named arguments expected by the frontend and reloads the PostgREST schema cache.
+
+## Shooter profile change approval (Migration 030)
+
+Apply `supabase/migrations/030_shooter_profile_change_requests.sql` in the Supabase SQL Editor after migrations 001–029. Shooters can submit a request to change their full name and discipline from their member dashboard. The official shooter record is updated only when an academy admin approves the request in **Shooters → Profile changes**. Rejections can include an admin note. Existing profile, attendance, scores, family, QR and payment records are retained.
+
+Before deployment, back up the Supabase database. Then run `npm ci` and `npm run build` from the `web` directory, and deploy the updated repository through Render.
