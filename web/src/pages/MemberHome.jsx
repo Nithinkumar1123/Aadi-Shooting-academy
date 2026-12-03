@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Trophy, CalendarCheck, CheckCircle2, Info, LogOut, QrCode, Target, Wallet, LayoutGrid, UserMinus, Clock3, ShieldCheck, Phone, HeartHandshake, ChevronRight, X, Camera, UserRound } from 'lucide-react';
+import { AlertTriangle, Bell, Trophy, CalendarCheck, CheckCircle2, Info, LogOut, QrCode, Target, Wallet, LayoutGrid, UserMinus, Clock3, ShieldCheck, Phone, HeartHandshake, ChevronRight, X, Camera, UserRound, Edit2, Settings } from 'lucide-react';
 import QRCode from 'qrcode';
 import { supabase } from '../lib/supabase';
 import { attendanceStats, buildInsights, scorePct, sortScores, summarizeScores } from '../lib/insights';
@@ -96,6 +96,16 @@ export default function MemberHome({ shooter, session, onLogout, switcher = null
   const [profilePhoto, setProfilePhoto] = useState(shooter.avatar_url || '');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMessage, setPhotoMessage] = useState('');
+  const [showProfileEdit,setShowProfileEdit]=useState(false);
+  const [showSettings,setShowSettings]=useState(false);
+  const [profileForm,setProfileForm]=useState({full_name:shooter.full_name||'',discipline:shooter.discipline||'10m Air Rifle'});
+  const [profileBusy,setProfileBusy]=useState(false);
+  const [profileMessage,setProfileMessage]=useState('');
+  const [profileError,setProfileError]=useState('');
+  const [profileRequests,setProfileRequests]=useState([]);
+  useEffect(()=>{setProfileForm({full_name:shooter.full_name||'',discipline:shooter.discipline||'10m Air Rifle'});},[shooter.id,shooter.full_name,shooter.discipline]);
+  useEffect(()=>{let live=true;supabase.from('shooter_profile_change_requests').select('id,status,requested_full_name,requested_discipline,requested_at,review_note').eq('shooter_id',shooter.id).order('requested_at',{ascending:false}).limit(5).then(({data})=>{if(live)setProfileRequests(data||[])});return()=>{live=false}},[shooter.id]);
+  async function submitProfileChange(e){e.preventDefault();setProfileBusy(true);setProfileError('');setProfileMessage('');const {error}=await supabase.rpc('request_shooter_profile_change',{p_shooter_id:shooter.id,p_full_name:profileForm.full_name.trim(),p_discipline:profileForm.discipline});if(error)setProfileError(error.message);else{setProfileMessage('Your request has been sent to the academy for approval. Your official profile will update after approval.');setShowProfileEdit(false);const {data}=await supabase.from('shooter_profile_change_requests').select('id,status,requested_full_name,requested_discipline,requested_at,review_note').eq('shooter_id',shooter.id).order('requested_at',{ascending:false}).limit(5);setProfileRequests(data||[]);}setProfileBusy(false)}
   useEffect(() => { setProfilePhoto(shooter.avatar_url || ''); setPhotoMessage(''); }, [shooter.id, shooter.avatar_url]);
   async function uploadProfilePhoto(event) {
     const file = event.target.files?.[0]; event.target.value = '';
@@ -306,6 +316,7 @@ export default function MemberHome({ shooter, session, onLogout, switcher = null
     <header className="sp-top"><div className="sp-wrap">
       <div className="sp-brand"><span className="sp-logo"><img src="/aadi-logo.png" alt="AADI Rifle Shooting Academy" /></span></div>
       <div className="sp-top-actions">{switcher}<button type="button" className="sp-top-qr" onClick={openQr} aria-label="Show my check-in QR"><QrCode size={18} /><span>My QR</span></button>
+      <button type="button" className="sp-settings-btn" onClick={()=>setShowSettings(true)} aria-label="Open account settings"><Settings size={17}/><span>Settings</span></button>
       <button className="sp-signout" onClick={onLogout} title={session.user.email}><LogOut size={15} /><span>Sign out</span></button></div>
     </div></header>
 
@@ -513,5 +524,8 @@ export default function MemberHome({ shooter, session, onLogout, switcher = null
         </form>
       </div></div>}
     </div>
+
+      {showSettings&&<div className="sp-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSettings(false)}}><section className="sp-modal sp-settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div className="sp-section-head"><div><div className="sp-section-kicker"><Settings size={15}/> ACCOUNT</div><h2 id="settings-title">Account settings</h2><p className="sp-sub">Manage your profile photo and personal details.</p></div><button type="button" className="sp-modal-close" onClick={()=>setShowSettings(false)} aria-label="Close settings"><X/></button></div><div className="sp-settings-photo"><label className="sp-profile-photo settings-avatar" title="Change profile photo">{profilePhoto?<img src={profilePhoto} alt="Profile" onError={()=>setProfilePhoto('')}/>:<span><UserRound size={30}/></span>}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadProfilePhoto} disabled={photoBusy} aria-label="Upload profile photo"/><i>{photoBusy?'…':<Camera size={14}/>}</i></label><div><b>{shooter.full_name}</b><small>{photoBusy?'Uploading photo…':(photoMessage||'JPG, PNG or WEBP · up to 5 MB')}</small></div></div>{photoMessage&&<p className={photoBusy?'sp-note':'sp-success'}>{photoMessage}</p>}<button type="button" className="sp-settings-action" onClick={()=>{setShowSettings(false);setProfileError('');setProfileMessage('');setShowProfileEdit(true)}}><span className="settings-action-icon"><Edit2 size={17}/></span><span><b>Edit name or discipline</b><small>Send a change request for Admin approval</small></span><ChevronRight size={18}/></button><div className="sp-settings-note"><ShieldCheck size={16}/><span>Your official name and discipline change only after the academy Admin approves your request.</span></div>{profileMessage&&<p className="sp-success">{profileMessage}</p>}<div className="sp-profile-requests"><b>Recent profile requests</b>{profileRequests.length?profileRequests.map(r=><div key={r.id}><span>{r.requested_full_name} · {r.requested_discipline}</span><strong className={`profile-state ${r.status}`}>{r.status}</strong>{r.review_note&&<small>{r.review_note}</small>}</div>):<small>No profile change requests yet.</small>}</div></section></div>}
+      {showProfileEdit&&<div className="sp-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowProfileEdit(false)}}><form className="sp-modal" onSubmit={submitProfileChange}><div className="sp-section-head"><div><div className="sp-section-kicker"><Edit2 size={15}/> PROFILE UPDATE</div><h2>Request profile change</h2><p className="sp-sub">Your changes will be applied only after academy admin approval.</p></div><button type="button" className="sp-modal-close" onClick={()=>setShowProfileEdit(false)}><X/></button></div>{profileError&&<p className="sp-error">{profileError}</p>}<label className="sp-edit-field">Full name<input required minLength={2} value={profileForm.full_name} onChange={e=>setProfileForm({...profileForm,full_name:e.target.value})}/></label><label className="sp-edit-field">Discipline<select value={profileForm.discipline} onChange={e=>setProfileForm({...profileForm,discipline:e.target.value})}><option>10m Air Rifle</option><option>10m Air Pistol</option><option>Other</option></select></label><div className="sp-modal-actions"><button type="button" className="sp-btn ghost" onClick={()=>setShowProfileEdit(false)}>Cancel</button><button className="sp-btn primary" disabled={profileBusy}>{profileBusy?'Submitting…':'Submit for approval'}</button></div></form></div>}
   </div>;
 }

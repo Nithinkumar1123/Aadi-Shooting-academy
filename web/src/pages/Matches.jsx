@@ -192,7 +192,7 @@ function MatchDetail({ match, onBack, onEdit, onChanged, modal }) {
       <button className="link-button secondary" onClick={onBack} style={{ marginBottom: 12 }}><ArrowLeft size={14} /> All matches</button>
       <p className="eyebrow">MATCH · {fmtDay(match.match_date)}</p>
       <h1>{match.name} <span className={`badge ${tone}`} style={{ verticalAlign: 'middle' }}>{label}</span></h1>
-      <p className="muted">{match.discipline}{match.venue ? ` · ${match.venue}` : ''} · {match.sheets} sheets × {match.shots_per_sheet} shots · maximum {fmt(match.max_score)} · <b>{match.format === 'team' ? `Team match (${match.team_size} per team)` : 'Single-player match'}</b></p>
+      <p className="muted">{match.discipline}{match.venue ? ` · ${match.venue}` : ''} · {match.sheets} sheets × {match.shots_per_sheet} shots · maximum {fmt(match.max_score)} · {match.scoring_mode === 'whole' ? 'Whole-number scoring (10)' : 'Decimal scoring (10.9)'} · <b>{match.format === 'team' ? `Team match (${match.team_size} per team)` : 'Single-player match'}</b></p>
       {match.description && <p className="muted" style={{ marginTop: 4 }}>{match.description}</p>}
     </div><button className="secondary" onClick={onEdit}><Pencil size={15} /> Edit match</button></div>
 
@@ -391,20 +391,27 @@ function MatchModal({ match, onClose, onDone }) {
     name: match?.name || '', discipline: match?.discipline || '10m Air Rifle', match_date: match?.match_date || todayStr(),
     venue: match?.venue || 'AADI Rifle Shooting Academy, Yelahanka', description: match?.description || '',
     sheets: String(match?.sheets ?? 6), shots_per_sheet: String(match?.shots_per_sheet ?? 10), max_score: String(Number(match?.max_score ?? 654)), relays: String(match?.relays ?? 1), sighting_sheets: String(match?.sighting_sheets ?? 2),
-    format: match?.format || 'individual', team_size: String(match?.team_size ?? 2),
+    format: match?.format || 'individual', scoring_mode: match?.scoring_mode || 'decimal', team_size: String(match?.team_size ?? 2),
   });
   const [lanes, setLanes] = useState(() => match?.lanes?.length ? match.lanes : ALL_LANES);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [scoringLocked, setScoringLocked] = useState(false);
+  useEffect(() => { if (!match?.id) return; let alive = true; supabase.from('match_scores').select('id', { count: 'exact', head: true }).eq('match_id', match.id).then(({ count }) => { if (alive) setScoringLocked((count || 0) > 0); }); return () => { alive = false; }; }, [match?.id]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e) {
     e.preventDefault(); setError('');
     if (!form.name.trim()) { setError('Give the match a name.'); return; }
-    if (!(Number(form.sheets) > 0) || !(Number(form.shots_per_sheet) > 0) || !(Number(form.max_score) > 0)) { setError('Sheets, shots per sheet and maximum score must be greater than 0.'); return; }
+    if (!(Number(form.sheets) > 0) || !(Number(form.shots_per_sheet) > 0) || !(Number(form.sheets) > 0)) { setError('Sheets, shots per sheet and maximum score must be greater than 0.'); return; }
     if (lanes.length === 0) { setError('Select at least one lane for this match.'); return; }
+    if (match && form.scoring_mode !== (match.scoring_mode || 'decimal')) {
+      const { count, error: countError } = await supabase.from('match_scores').select('id', { count: 'exact', head: true }).eq('match_id', match.id);
+      if (countError) { setError(countError.message); return; }
+      if ((count || 0) > 0) { setError('Scoring format is locked because scores have already been entered.'); setScoringLocked(true); return; }
+    }
     setBusy(true);
-    const row = { name: form.name.trim(), discipline: form.discipline, match_date: form.match_date, venue: form.venue.trim() || null, description: form.description.trim() || null, sheets: Number(form.sheets), shots_per_sheet: Number(form.shots_per_sheet), shots: Number(form.sheets) * Number(form.shots_per_sheet), max_score: Number(form.max_score), format: form.format, team_size: Math.min(10, Math.max(2, parseInt(form.team_size, 10) || 2)), relays: Math.max(1, Number(form.relays) || 1), sighting_sheets: Math.min(5, Math.max(0, parseInt(form.sighting_sheets, 10) || 0)), lanes: [...lanes].sort((a, b) => a - b) };
+    const row = { name: form.name.trim(), discipline: form.discipline, match_date: form.match_date, venue: form.venue.trim() || null, description: form.description.trim() || null, sheets: Number(form.sheets), shots_per_sheet: Number(form.shots_per_sheet), shots: Number(form.sheets) * Number(form.shots_per_sheet), max_score: Number(form.sheets) * Number(form.shots_per_sheet) * (form.scoring_mode === 'whole' ? 10 : 10.9), scoring_mode: form.scoring_mode, format: form.format, team_size: Math.min(10, Math.max(2, parseInt(form.team_size, 10) || 2)), relays: Math.max(1, Number(form.relays) || 1), sighting_sheets: Math.min(5, Math.max(0, parseInt(form.sighting_sheets, 10) || 0)), lanes: [...lanes].sort((a, b) => a - b) };
     const { error } = match ? await supabase.from('matches').update(row).eq('id', match.id) : await supabase.from('matches').insert(row);
     setBusy(false);
     if (error) setError(error.message); else onDone(match ? 'Match updated.' : 'Match created. Shooters have been notified and can register now.');
@@ -419,8 +426,13 @@ function MatchModal({ match, onClose, onDone }) {
       <label className="span-2">Venue<input value={form.venue} onChange={set('venue')} /></label>
       <label>Number of sheets<input type="number" min="1" max="12" required value={form.sheets} onChange={(e) => setForm({ ...form, sheets: e.target.value, max_score: maxFor(e.target.value, form.shots_per_sheet, form.max_score) })} /></label>
       <label>Shots per sheet<input type="number" min="1" required value={form.shots_per_sheet} onChange={(e) => setForm({ ...form, shots_per_sheet: e.target.value, max_score: maxFor(form.sheets, e.target.value, form.max_score) })} /></label>
-      <label className="span-2">Maximum score (10.9 per shot)<input type="number" min="1" step="0.1" required value={form.max_score} onChange={set('max_score')} />
-        <small style={{ color: '#8792a4' }}>{Number(form.sheets) * Number(form.shots_per_sheet) || 0} shots in total. Admin enters one score per sheet; the total is calculated automatically.</small></label>
+      <div className="span-2 format-picker"><b>Scoring system</b>
+        <div className="format-cards">
+          <button type="button" disabled={scoringLocked} className={form.scoring_mode === 'decimal' ? 'on' : ''} aria-pressed={form.scoring_mode === 'decimal'} onClick={() => setForm({ ...form, scoring_mode: 'decimal' })}><Medal size={18} /><span><b>Decimal scoring · 10.9</b><small>Each shot can score up to 10.9 (e.g. 10.3, 10.7, 10.9).</small></span></button>
+          <button type="button" disabled={scoringLocked} className={form.scoring_mode === 'whole' ? 'on' : ''} aria-pressed={form.scoring_mode === 'whole'} onClick={() => setForm({ ...form, scoring_mode: 'whole' })}><Medal size={18} /><span><b>Whole-number scoring · 10</b><small>Each shot can score up to 10 (e.g. 8, 9, 10).</small></span></button>
+        </div>
+        <small style={{ color: '#8792a4' }}>{Number(form.sheets) * Number(form.shots_per_sheet) || 0} shots · Maximum match score: {((Number(form.sheets) || 0) * (Number(form.shots_per_sheet) || 0) * (form.scoring_mode === 'whole' ? 10 : 10.9)).toFixed(1)}. {scoringLocked ? 'Scoring format locked — scores already exist.' : 'The scoring format locks after the first score is saved.'}</small>
+      </div>
       <div className="span-2 format-picker"><b>Match type</b>
         <div className="format-cards">
           <button type="button" className={form.format === 'individual' ? 'on' : ''} aria-pressed={form.format === 'individual'} onClick={() => setForm({ ...form, format: 'individual' })}><Users size={18} /><span><b>Single player</b><small>Each shooter competes on their own score.</small></span></button>
