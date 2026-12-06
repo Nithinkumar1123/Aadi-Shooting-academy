@@ -831,6 +831,15 @@ tr.podium.p1 td{background:#fffbea}
 .mm-teambox small{font:700 10px Manrope,sans-serif;letter-spacing:.12em;color:#f6d578}.mm-teambox b{font:800 18px Manrope,sans-serif;color:#fff}.mm-teambox span{font-size:12.5px;color:#cfe0fb}.mm-teambox.pending{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
 .mm-teams-final{display:flex;flex-direction:column;gap:6px}.mm-teams-final>small{font:700 10.5px Manrope,sans-serif;letter-spacing:.12em;color:#8792a4}
 .mm-team-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #eadbdc;border-radius:12px;background:#fff}.mm-team-row.me{border-color:#5b1024;background:#f1f7ff}
+.mm-team-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:8px 0 4px}
+.mm-team-heading>div{display:flex;flex-direction:column;gap:4px}.mm-team-heading h3{display:flex;align-items:center;gap:7px;margin:0;color:#5b1024;font:800 17px Manrope,sans-serif}.mm-team-heading h3 svg{color:#b98a2e}.mm-team-heading p{margin:0;color:#718096;font-size:12px}.mm-team-count{padding:5px 10px;border-radius:999px;background:#f7f0e4;color:#79571d;font-size:11px;font-weight:800;white-space:nowrap}
+.mm-team-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.mm-team-pod{display:flex;min-width:0;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border:1px solid #e8eaf0;border-radius:14px;background:linear-gradient(180deg,#fff,#fbfcff);text-align:center}
+.mm-team-pod.p1{border-color:#e5c56e;background:linear-gradient(180deg,#fff9e8,#fff)}.mm-team-pod.p2{border-color:#d8dee8}.mm-team-pod.p3{border-color:#e8d0bd}.mm-team-pod.me{box-shadow:0 0 0 2px rgba(91,16,36,.14)}
+.mm-team-medal{font-size:25px;line-height:1.2}.mm-team-place{color:#8a6a2c;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.mm-team-pod b{max-width:100%;overflow-wrap:anywhere;color:#26344c;font-size:13px}.mm-team-pod strong{color:#5b1024;font:800 22px Manrope,sans-serif}.mm-team-pod>small{color:#7b8798;font-size:10.5px;line-height:1.4}.mm-team-pod em{padding:3px 8px;border-radius:999px;background:#5b1024;color:white;font-size:10px;font-style:normal;font-weight:800}
+.mm-all-teams{border:1px solid #e8eaf0;border-radius:12px;background:#fff}.mm-all-teams summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;color:#475569;font-size:12px;font-weight:800;cursor:pointer;list-style:none}.mm-all-teams summary::-webkit-details-marker{display:none}.mm-all-teams summary span{padding:2px 8px;border-radius:999px;background:#eef2f8}.mm-all-team-list{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px}
+@media(max-width:560px){.mm-team-podium{gap:6px}.mm-team-pod{padding:10px 6px;border-radius:11px}.mm-team-medal{font-size:21px}.mm-team-pod b{font-size:11px}.mm-team-pod strong{font-size:18px}.mm-team-pod>small{font-size:9px}.mm-team-heading h3{font-size:15px}}
+
 
 /* ---- Matches: filters, collapsed cards, standings for non-participants ---- */
 .mm-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}

@@ -185,7 +185,7 @@ export default function MemberMatches({ shooter, focusMatchId = null, onFocused 
           {registered && pos && !pos.visible && <div className="mm-hidden"><Lock size={16} /><span>Your position is not visible yet. The academy will switch it on — you’ll get a notification. Your own score above updates live.</span></div>}
 
           {results[m.id] && (() => {
-            const rows = results[m.id].rows, teamRows = results[m.id].teams || [], me = rows.find((r) => r.is_me), top = rows.filter((r) => r.rank <= 3).slice(0, 3);
+            const rows = results[m.id].rows, teamRows = results[m.id].teams || [], me = rows.find((r) => r.is_me), top = rows.filter((r) => r.rank <= 3).slice(0, 3), topTeams = teamRows.filter((t) => t.rank <= 3).slice(0, 3);
             if (rows.length === 0) return <div className="mm-results">
               <div className="mm-final-head"><Trophy size={16} /><b>Final results</b></div>
               <p className="mm-empty-results">The academy has published this match, but no scores were recorded for it.</p>
@@ -202,8 +202,14 @@ export default function MemberMatches({ shooter, focusMatchId = null, onFocused 
               <div className="mm-podium">{order.map((r, i) => <div key={i} className={`mm-pod p${r.rank} ${r.is_me ? 'me' : ''}`}>
                 <span className="mm-medal">{r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : '🥉'}</span>
                 <b className="mm-pod-name">{r.name}{r.is_me && <em>You</em>}</b><span className="mm-pod-score">{fmt(r.score)}</span></div>)}</div>
-              {teamRows.length > 0 && <div className="mm-teams-final"><small>TEAM STANDINGS</small>{teamRows.map((t, i) => <div key={i} className={`mm-team-row ${t.is_mine ? 'me' : ''}`}>
-                <span className={`mm-chip c${Math.min(t.rank, 4)}`}>{t.rank}</span><span className="mm-rl-name"><b>{t.name}</b>{t.is_mine && <em>Your team</em>}<small>{(t.members || []).join(' · ')}</small></span><span className="mm-rl-score">{fmt(t.score)}</span></div>)}</div>}
+              {teamRows.length > 0 && <div className="mm-teams-final">
+                <div className="mm-team-heading"><div><small>TEAM RESULTS</small><h3><Trophy size={17} /> Top 3 Teams</h3><p>Overall team positions based on combined shooter scores</p></div><span className="mm-team-count">{teamRows.length} teams</span></div>
+                {topTeams.length > 0 && <div className="mm-team-podium">{[...topTeams].sort((a, b) => ({ 2: 0, 1: 1, 3: 2 }[a.rank] ?? 3) - ({ 2: 0, 1: 1, 3: 2 }[b.rank] ?? 3)).map((t) => <div key={`${t.rank}-${t.name}`} className={`mm-team-pod p${t.rank} ${t.is_mine ? 'me' : ''}`}>
+                  <span className="mm-team-medal">{t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : '🥉'}</span><span className="mm-team-place">{ordinal(Number(t.rank))} Place</span><b>{t.name}</b><strong>{fmt(t.score)}</strong><small>{(t.members || []).join(' · ')}</small>{t.is_mine && <em>Your team</em>}
+                </div>)}</div>}
+                <details className="mm-all-teams"><summary>View all team positions <span>{teamRows.length}</span></summary><div className="mm-all-team-list">{teamRows.map((t, i) => <div key={i} className={`mm-team-row ${t.is_mine ? 'me' : ''}`}>
+                  <span className={`mm-chip c${Math.min(t.rank, 4)}`}>{t.rank}</span><span className="mm-rl-name"><b>{t.name}</b>{t.is_mine && <em>Your team</em>}<small>{(t.members || []).join(' · ')}</small></span><span className="mm-rl-score">{fmt(t.score)}</span></div>)}</div></details>
+              </div>}
               <button className="sp-btn ghost" type="button" aria-expanded={open} onClick={() => setOpenResults((o) => { const n = new Set(o); n.has(m.id) ? n.delete(m.id) : n.add(m.id); return n; })}>
                 {open ? 'Hide full list' : `See all ${rows.length} position${rows.length === 1 ? '' : 's'}`} <ChevronDown size={16} className={open ? 'flip' : ''} />
               </button>
